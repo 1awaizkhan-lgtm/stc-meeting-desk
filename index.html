@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Time Chess Meeting Desk, Version 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<script>(function(){var m='auto';try{m=localStorage.getItem('desk4-theme')||'auto';}catch(e){}var d=m==='dark'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);})();</script>
+<style>
+/* Design plan: a working desk for a live meeting. Paper background, one teal accent for option A, ochre for option B.
+   Every number is a ledger row: an ID, a plain label, a comment, a source tag, and links to the rows it comes from and feeds. */
+:root{
+  --paper:#f5f6f3; --panel:#ffffff; --ink:#17232a; --muted:#5a6971; --rule:#d6dcd8; --wash:#eef1ee;
+  --a:#0f5f6b; --a-soft:#e1eff0; --b:#8a5a12; --b-soft:#f6ecd9;
+  --good:#1f7a45; --warn:#a76a00; --bad:#b3372e; --good-soft:#e3f3e8; --warn-soft:#fbf1dc; --bad-soft:#fbe9e7;
+  --t-client:#0f5f6b; --t-fdd:#3b4fa8; --t-fa:#7a3f98; --t-quote:#a76a00; --t-law:#4d5d66; --t-assumed:#b3472e; --t-model:#1f7a45;
+  --display:"Source Serif 4",Georgia,serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+html.dark{
+  --paper:#10171b; --panel:#172129; --ink:#e6ecee; --muted:#9aa9b0; --rule:#2b3941; --wash:#1c2830;
+  --a:#63c2cf; --a-soft:#17343a; --b:#e0b060; --b-soft:#3a2d14;
+  --good:#6fcf97; --warn:#f0b955; --bad:#f08a80; --good-soft:#17331f; --warn-soft:#3a2e14; --bad-soft:#3d1f1c;
+  --t-client:#63c2cf; --t-fdd:#9fb0f5; --t-fa:#d0a2e6; --t-quote:#f0b955; --t-law:#b1c0c7; --t-assumed:#f39a82; --t-model:#6fcf97; color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--body)}
+a{color:var(--a)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+header.top{max-width:980px;margin:0 auto;padding:18px 16px 8px}
+header.top .eyebrow{font:500 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--a)}
+header.top h1{font:600 25px/1.15 var(--display);margin:6px 0 4px;text-wrap:balance}
+header.top p{margin:0;color:var(--muted);font-size:13.5px;max-width:70ch}
+nav.tabs{position:sticky;top:0;z-index:6;background:var(--paper);border-bottom:1px solid var(--rule)}
+nav.tabs .in{max-width:980px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 16px;scrollbar-width:none}
+nav.tabs a{flex:none;padding:7px 13px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:500;font-size:14px}
+nav.tabs a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+main{max-width:980px;margin:0 auto;padding:14px 16px 80px}
+section.view{display:none} section.view.on{display:block}
+h2{font:600 20px/1.2 var(--display);margin:2px 0 6px}
+h3{font:600 15px/1.3 var(--body);margin:0 0 4px}
+p.lead{color:var(--muted);margin:0 0 12px;max-width:68ch;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.note{font-size:12.5px;color:var(--muted);max-width:78ch;margin:6px 0 0}
+button{font:500 13px/1.1 var(--body);padding:8px 11px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--a)} button.primary{background:var(--a);color:var(--panel);border-color:var(--a)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:500 15px/1.3 var(--body);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:999px;font-size:12.5px;padding:7px 11px;text-align:left}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--wash);color:var(--muted)}
+.status{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font:500 10.5px/1 var(--mono);letter-spacing:.05em;padding:4px 6px;border-radius:4px;color:var(--tc);background:color-mix(in srgb,var(--tc) 13%,transparent);white-space:nowrap}
+.tag.CLIENT{--tc:var(--t-client)} .tag.FDD{--tc:var(--t-fdd)} .tag.FA{--tc:var(--t-fa)} .tag.QUOTE{--tc:var(--t-quote)} .tag.LAW{--tc:var(--t-law)} .tag.ASSUMED{--tc:var(--t-assumed)} .tag.MODEL{--tc:var(--t-model)} .tag.WEB{--tc:var(--t-law)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:120px}
+thead th{font-weight:600;color:var(--muted);font-size:11.5px;letter-spacing:.03em;text-transform:uppercase}
+td.l,th.l{text-align:left;white-space:normal} .neg{color:var(--bad)}
+ul.plain{margin:6px 0;padding-left:18px} ul.plain li{margin:3px 0}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><div class="eyebrow">Aplomb LLC · Version 4 · December 3, 2026</div>
+  <h1>Story Time Chess, Louisville <span>Meeting Desk</span></h1>
+  <p>Syed Hussain and Sobia Farooq · consultation Friday, December 4, 2026, 12:00 noon Eastern · every figure is an illustration on stated assumptions</p></div>
+  <div class="ctl"><label for="caseSel">Case</label><select id="caseSel" aria-label="Case"></select>
+    <button type="button" id="wtBtn" class="go">Walkthrough</button><button type="button" id="themeBtn" class="ghost">Theme: Auto</button></div>
+</div></header>
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <a href="#overview"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v9h5v-6h4v6h5v-9"/></svg>Overview</a><a href="#franchise"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Franchise</a><a href="#numbers"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3"/></svg>Numbers</a><a href="#plan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Plan</a><a href="#brief"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h9l3 3v13H6zM9 10h6M9 14h6"/></svg>Brief</a><a href="#documents"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/></svg>Documents</a>
+</div></nav>
+<main>
+
+<!-- ============================ ASK ============================ -->
+<style>
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.verdict div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.verdict b{display:block;font:600 19px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.verdict span{font-size:12px;color:var(--muted)}
+.composer{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;background:var(--paper);padding:8px 0}
+.composer textarea{resize:none;min-height:44px;max-height:120px}
+.log{display:flex;flex-direction:column;gap:10px}
+.msg{border-radius:12px;padding:10px 12px;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.q{background:var(--a-soft);align-self:flex-end;max-width:88%}
+.msg.a{background:var(--panel);border:1px solid var(--rule)}
+.msg.a.defer{border-left:4px solid var(--warn)}
+.msg .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;white-space:normal}
+.msg .meta button{padding:5px 9px;font-size:12px}
+@media (max-width:520px){.verdict{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-overview">
+  <h2>Overview</h2>
+  <p class="lead"><b>Where we landed.</b> The recommendation, the numbers that carry it, and what is still open.</p>
+  <div class="stack">
+    <div class="verdict" id="verdict"></div>
+    <div class="panel"><h3>Recommendation</h3><p class="ov" id="ovRec"></p><p class="ov" id="ovReal"></p><div class="ref" id="ovRef"></div></div>
+    <div class="panel"><h3>The numbers that carry it</h3><div class="cards" id="ovCards"></div></div>
+    <div class="panel"><h3>The three cases</h3><div class="scroll"><table id="ovTable"></table></div>
+      <p class="note">A is the rollover; B is savings with the retirement money left invested. The last column is the whole venture under B, after the fee and after what they would have had anyway.</p></div>
+    <div class="panel"><h3>Still open</h3><div class="chips" id="ovStatus" style="margin-bottom:8px"></div><p class="ov" id="ovOpen"></p></div>
+  </div>
+</section>
+<button type="button" id="askFab" aria-controls="askDrawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask</button>
+<aside id="askDrawer" class="drawer" aria-label="Ask during the meeting" hidden>
+  <div class="dhead"><div><h2>Ask during the meeting</h2><p class="lead" style="margin:0">Answers come only from the seven reports, the franchise background, the franchise documents as summarised in the brief, and the live calculator. Anything outside them is marked for research and saved below.</p></div><button type="button" id="askClose" aria-label="Close">Close</button></div>
+  <div class="stack">
+    <div class="chips" id="chips"></div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form class="composer" id="composer">
+      <textarea id="q" rows="1" placeholder="Type their question" aria-label="Question"></textarea>
+      <button class="primary" type="submit" id="send">Ask</button>
+    </form>
+    <div class="status" id="aiStatus">Checking whether the assistant is available…</div>
+    <div class="panel">
+      <h3>Deferred for research <span class="pill warn" id="parkCount">0</span></h3>
+      <ul class="plain" id="park"></ul>
+      <div class="chips"><button type="button" id="parkCopy">Copy list</button><button type="button" id="parkSave">Download list</button><button type="button" id="parkClear">Clear list</button></div>
+      <div class="status" id="parkMsg"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ============================ NUMBERS ============================ -->
+<style>
+.flow{display:flex;gap:6px;align-items:stretch;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.flow a{flex:1 0 132px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:9px 11px;position:relative}
+.flow a b{display:block;font-size:13.5px} .flow a span{font-size:12px;color:var(--muted)} .flow a i{font:500 11px/1 var(--mono);color:var(--a);font-style:normal}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.card .v{font:600 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.card .k{font-size:12.5px;font-weight:600} .card .c{font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--panel);max-width:100%}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--rule);padding:8px 11px;font-size:12.5px;background:transparent}
+.seg button:last-child{border-right:0} .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+svg text{font-family:var(--body);font-size:11px;fill:var(--muted)} svg text.v{fill:var(--ink);font-weight:600}
+.ghead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ghead p{margin:0;font-size:12.5px;color:var(--muted);max-width:60ch}
+.ledger{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(96px,auto);gap:2px 10px;padding:10px 4px;border-bottom:1px solid var(--rule);scroll-margin-top:64px;transition:background .4s}
+.row.flash{background:var(--warn-soft)}
+.row.tot{background:var(--wash);border-bottom:2px solid var(--ink)}
+.row .id{font:500 11px/1.9 var(--mono);color:var(--muted)}
+.row .lab{font-weight:500;font-size:14px} .row.tot .lab{font-weight:600}
+.row .cm{font-size:12.5px;color:var(--muted);margin-top:1px;max-width:62ch}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.row .val .ab{display:grid;grid-template-columns:auto auto;gap:1px 8px;align-items:baseline}
+.row .val .ab i{font:500 10.5px/1 var(--mono);font-style:normal} .row .val .ab i.A{color:var(--a)} .row .val .ab i.B{color:var(--b)}
+.row .val input{width:112px;text-align:right;padding:6px 8px;font-size:14px}
+.row .val input.wide{width:100%;min-width:190px;text-align:left}
+.links{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+.links .dir{font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 2px 0 0}
+.links .dir.f{margin-left:8px}
+.lk{font:500 11px/1 var(--mono);padding:4px 6px;border-radius:5px;border:1px solid var(--rule);background:var(--paper);color:var(--a)}
+details.ar{grid-column:2/-1;margin-top:6px}
+details.ar>summary{cursor:pointer;font:500 12px/1.2 var(--body);color:var(--a);list-style:none;display:inline-flex;gap:6px;align-items:center;padding:5px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+details.ar>summary::-webkit-details-marker{display:none}
+details.ar>summary::before{content:"+";font:500 13px/1 var(--mono)} details.ar[open]>summary::before{content:"−"}
+.arbox{margin-top:8px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--paper)}
+.arbox .theme{padding:9px 11px;font-style:italic;font-size:13px;border-bottom:1px solid var(--rule);background:var(--wash)}
+.arcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.arcols>div{padding:9px 11px;min-width:0} .arcols>div+div{border-left:1px solid var(--rule)} .arcols.one{grid-template-columns:1fr}
+.arcols h4{margin:0 0 5px;font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.arcols h4.A{color:var(--a)} .arcols h4.B{color:var(--b)} .arcols h4.S{color:var(--muted)}
+.ag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ag .v{text-align:right;white-space:nowrap} .ag .m{color:var(--muted)} .ag .s{font-weight:600;border-top:1.5px solid var(--ink);padding-top:3px}
+.arbox .why{padding:9px 11px;border-top:1px solid var(--rule);font-size:12.5px} .arbox .why b{font-weight:600} .arbox .why .rf{color:var(--muted);display:block;margin-top:4px}
+@media (max-width:560px){.arcols{grid-template-columns:1fr}.arcols>div+div{border-left:0;border-top:1px solid var(--rule)}}
+.tagkey{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);align-items:center}
+.tagkey span{display:inline-flex;gap:5px;align-items:center}
+details.fold>summary{cursor:pointer;font-weight:600;font-size:14px;padding:2px 0}
+@media (max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.row{grid-template-columns:30px minmax(0,1fr) minmax(84px,auto);gap:2px 7px}.row .val{font-size:14px}.row .val input{width:96px}.row .val input.wide{min-width:0;width:150px}svg text{font-size:15px}table{font-size:12.5px}th,td{padding:6px 5px}}
+</style>
+<section class="view" id="v-numbers">
+  <h2>Numbers, connected</h2>
+  <p class="lead">Each number has an ID, a source tag and a plain comment. <b>From</b> shows the rows it is built on; <b>feeds</b> shows where it goes next. Tap any ID to jump to that row. Change an input and everything recalculates.</p>
+  <div class="stack">
+    <div class="flow" aria-label="How the numbers connect">
+      <a href="#" data-jump="g-inputs"><i>I1 to I19</i><b>1. Inputs</b><span>What they told us, the documents, our assumptions</span></a>
+      <a href="#" data-jump="g-unit"><i>U1 to U14</i><b>2. One territory</b><span>Sales less costs, year by year</span></a>
+      <a href="#" data-jump="g-trail"><i>T1 to T16</i><b>3. Funding trail</b><span>Same business, rollover against savings</span></a>
+      <a href="#" data-jump="g-result"><i>X1 to X5</i><b>4. Position</b><span>Where the family ends up</span></a>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="panel">
+      <div class="ghead"><div><h3>After-tax position after five years</h3><div class="legend"><span><i style="background:var(--a)"></i>A. Rollover (ROBS)</span><span><i style="background:var(--b)"></i>B. Savings, retirement left invested</span></div></div>
+        <div class="seg" id="caseSeg" role="group" aria-label="Case"></div></div>
+      <div id="bars"></div>
+      <div class="scroll"><table id="sumTable"></table></div>
+    </div>
+    <div class="panel tagkey" id="tagkey"></div>
+
+    <div class="panel" id="g-inputs">
+      <div class="ghead"><div><h3>1. Inputs</h3><p>Edit any value. Dollar amounts are per year unless stated.</p></div><button type="button" id="calcReset">Reset to the reports' figures</button></div>
+      <form class="ledger" id="inputs" autocomplete="off"></form>
+    </div>
+
+    <div class="panel" id="g-unit">
+      <div class="ghead"><div><h3>2. What one territory earns</h3><p id="unitCap"></p></div><div class="seg" id="yearSeg" role="group" aria-label="Year"></div></div>
+      <div id="yearBars"></div>
+      <div class="ledger" id="unit"></div>
+      <details class="fold" style="margin-top:10px"><summary>All five years side by side</summary><div class="scroll"><table id="unitTable"></table></div></details>
+    </div>
+
+    <div class="panel" id="g-trail">
+      <div class="ghead"><div><h3>3. Funding trail: A against B</h3><p id="trailCap"></p></div><div class="chips"><button type="button" id="arAll">Open every step</button><button type="button" id="arNone">Close all</button></div></div>
+      <div class="ledger" id="trail"></div>
+    </div>
+
+    <div class="panel" id="g-result">
+      <div class="ghead"><div><h3>4. Position and the numbers that decide it</h3><p>The five figures to say out loud.</p></div></div>
+      <div class="ledger" id="result"></div>
+      <p class="note">2027 federal brackets, married filing jointly; Kentucky 3.5%; Louisville 2.2% on net profit; corporate tax 24.95% combined; fee written off over 15 years. Amounts are rounded to the nearest $100, so a column can differ from its total by $100.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================ FRANCHISE ============================ -->
+<style>
+.fr h3{margin-bottom:8px}
+.fr .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fr .kv div{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:11px 12px}
+.fr .kv b{display:block;font:600 20px/1.15 var(--display);font-variant-numeric:tabular-nums} .fr .kv span{font-size:12px;color:var(--muted)}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--rule)}
+.tl li{position:relative;padding:0 0 12px 12px} .tl li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--a)}
+.tl li.us::before{background:var(--b)} .tl b{font:500 12px/1 var(--mono);color:var(--a);display:block;margin-bottom:2px} .tl li.us b{color:var(--b)}
+.fact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.fact:last-child{border-bottom:0} .fact.st{grid-template-columns:1fr} .fact.st>span{font-weight:600} .fact .c{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.fr .flagbox{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.fr .src{font-size:12px;color:var(--muted)} .fr .src a{white-space:nowrap}
+.hb{display:grid;grid-template-columns:150px minmax(0,1fr) 78px;gap:6px 8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.hb i{display:block;height:14px;border-radius:3px;background:var(--a)} .hb i.o{background:var(--b)} .hb i.g{background:var(--muted)} .hb .r{text-align:right;font-weight:600}
+@media (max-width:760px){.fr .kv{grid-template-columns:repeat(2,minmax(0,1fr))}.hb{grid-template-columns:112px minmax(0,1fr) 70px}}
+</style>
+<section class="view fr" id="v-franchise">
+  <h2>The franchise itself</h2>
+  <p class="lead">Who Story Time Chess is, what it charges, what its outlets earn, and what Louisville looks like. Every line carries a source tag; <span class="tag WEB">WEB</span> means a public page read on December 3, 2026, linked under each panel. Web facts are background, not verified: where they differ from the signed documents, the documents govern.</p>
+  <div class="stack">
+    <div class="kv">
+      <div><b>2011</b><span>Teaching business founded in New York as Chess at Three <span class="tag WEB">WEB</span></span></div>
+      <div><b>2025</b><span>First year selling franchises <span class="tag FDD">FDD</span></span></div>
+      <div><b>2 + 5</b><span>Franchised outlets (both Florida) and company-owned outlets <span class="tag FDD">FDD</span></span></div>
+      <div><b>$49,500</b><span>Fee Syed and Sobia paid for Louisville <span class="tag CLIENT">CLIENT</span></span></div>
+    </div>
+
+    <div class="panel"><h3>Origins and timeline</h3>
+      <ul class="tl">
+        <li><b>2011</b>Starts as a tutoring business, Chess at Three, at a Lower Manhattan school. Founders named publicly: Tyler Schwartz and Jon Sieber. <span class="tag WEB">WEB</span></li>
+        <li><b>2021</b>The home board game, Story Time Chess: The Game, wins the toy industry's People's Choice award; the brand says it has taught 200,000 children through the game. <span class="tag WEB">WEB</span></li>
+        <li><b>2022</b>Level 2 and 3 expansions and live online lessons added; game priced at $39.99. <span class="tag WEB">WEB</span></li>
+        <li><b>2025</b>Game distribution handed to PlayMonster. The teaching business renames itself from Chess at Three to Story Time Chess and begins franchising in May. <span class="tag WEB">WEB</span> <span class="tag FDD">FDD</span></li>
+        <li><b>2025</b>First two franchised outlets open, both in Florida. <span class="tag FDD">FDD</span></li>
+        <li><b>Dec 2025</b>Curriculum partnership announced with Lightbridge Academy, a childcare franchise. <span class="tag WEB">WEB</span></li>
+        <li><b>Mar 31, 2026</b>Formation date of the franchisor entity as we read Item 21. Confirm against Item 1, since franchising began earlier. <span class="tag FDD">FDD</span></li>
+        <li class="us"><b>Nov 2026</b>Syed and Sobia sign for Louisville (addendum effective November 13) and pay $49,500 (November 23). <span class="tag CLIENT">CLIENT</span> <span class="tag FA">FA</span></li>
+        <li class="us"><b>Feb to Mar 2027</b>Training, then planned launch. <span class="tag CLIENT">CLIENT</span></li>
+      </ul>
+      <p class="src">Sources: <a href="https://frannet.com/franchise-directory/story-time-chess/" rel="noopener">FranNet directory</a> · <a href="https://www.chitag.com/single-post/story-time-chess-the-game-no-experience-required-tbr-company-of-the-week" rel="noopener">Chicago Toy &amp; Game Group, 2021</a> · <a href="https://prnewswire.com/news-releases/story-time-learning-adds-new-story-time-chess-level-2-and-3-game-expansions-on-demand-video-lessons-to-its-award-winning-learning-system-301683466.html" rel="noopener">2022 release</a> · <a href="https://storytimechess.com/blog/partnering-with-playmonster" rel="noopener">PlayMonster</a> · <a href="https://storytimechess.com/blog/why-were-becoming-story-time-chess" rel="noopener">rename</a> · <a href="https://www.prnewswire.com/news-releases/lightbridge-academy-partners-with-story-time-chess-to-bring-chess-based-curriculum-to-children-across-the-nation-302630114.html" rel="noopener">Lightbridge</a></p>
+    </div>
+
+    <div class="panel"><h3>Owners and people</h3>
+      <div class="fact"><div>Tyler Schwartz</div><span class="tag WEB">WEB</span><div class="c">Founder; shown on the franchise site's leadership page.</div></div>
+      <div class="fact"><div>Harlan J. Alford</div><span class="tag WEB">WEB</span><div class="c">Shown beside Schwartz on the leadership page; writes on the company blog as a co-founder.</div></div>
+      <div class="fact"><div>Jon Sieber, Andrew Kashian</div><span class="tag WEB">WEB</span><div class="c">Named in press as co-founder of Chess at Three and as creator of the board game. Current roles not confirmed.</div></div>
+      <div class="fact"><div>Franchisor: Story Time Chess Franchising LLC, Nashville</div><span class="tag FDD">FDD</span><div class="c">A directory describes the brand as backed by Thinking Cup, Inc. and lists a Brooklyn office. Item 1 of the disclosure document is the place to confirm the parent and affiliates.</div></div>
+      <p class="src">Sources: <a href="https://franchising.storytimechess.com/about-us" rel="noopener">franchise site, About</a> · <a href="https://franchiseoverview.com/company/story-time-chess" rel="noopener">FranchiseOverview</a> · <a href="https://www.franchising.com/storytime_chess/" rel="noopener">Franchising.com</a></p>
+    </div>
+
+    <div class="panel"><h3>Revenue: what existing outlets sell in a year</h3>
+      <div class="hb">
+        <span>Los Angeles, 2 territories</span><i style="width:100%"></i><span class="r">$501,298</span>
+        <span>New York outlet 1</span><i style="width:76.8%"></i><span class="r">$385,001</span>
+        <span>New York outlet 2</span><i style="width:60.5%"></i><span class="r">$303,264</span>
+        <span>Break-even, paid manager</span><i class="o" id="frBeM"></i><span class="r" id="frBeMv"></span>
+        <span>Break-even, owner manages</span><i class="o" id="frBeO"></i><span class="r" id="frBeOv"></span>
+        <span>Our steady case, year 5</span><i class="g" style="width:39.9%"></i><span class="r">$200,000</span>
+      </div>
+      <p class="note">Teal bars are company-owned outlets in 2025, unaudited, from Item 19 <span class="tag FDD">FDD</span>. They are in their fourth year, in far larger cities. Ochre bars are what one Louisville territory needs <span class="tag MODEL">MODEL</span>. Los Angeles sold 3,015 lessons at an average of $166.27. At that price, breaking even with a paid manager takes about <b id="frLessons"></b> lessons a year, roughly <b id="frWeek"></b> a week; at a lower Louisville price it takes more.</p>
+    </div>
+
+    <div class="panel"><h3>Cost and profit: where a sales dollar goes</h3>
+      <div class="fact"><div>Instructor pay</div><span>33.98% <span class="tag FDD">FDD</span></span><div class="c">Los Angeles ratio. The largest cost that moves with sales.</div></div>
+      <div class="fact"><div>Royalty</div><span>7% or the minimum <span class="tag FA">FA</span></span><div class="c">Monthly minimum rises from $350 to $872.32 by year five, due whatever the sales.</div></div>
+      <div class="fact st"><div>Brand fund; systems; card fees; local advertising</div><span>2%; $200/mo; 3%; $500/mo+ <span class="tag FA">FA</span></span><div class="c">Brand fund may rise to 3%.</div></div>
+      <div class="fact"><div>Left after those, Los Angeles</div><span>$233,961 <span class="tag FDD">FDD</span></span><div class="c">About 47 cents on the dollar, before any manager's salary, owner pay or overhead.</div></div>
+      <div class="fact"><div>Full-time manager and overhead</div><span id="frMgr"></span><div class="c">Not in the franchisor's figures. These two lines are why our steady case only breaks even. <span class="tag ASSUMED">ASSUMED</span></div></div>
+      <div class="fact"><div>Our steady case, five-year profit before owner pay</div><span id="frC2"></span><div class="c">See the Numbers tab, section 2. <span class="tag MODEL">MODEL</span></div></div>
+    </div>
+
+    <div class="panel"><h3>What it costs to get in</h3>
+      <div class="fact st"><div>Their signed documents</div><span>$49,500 fee; $65,579 to $87,227 total <span class="tag FDD">FDD</span></span><div class="c">A broker directory quotes the same $65,000 to $88,000 range and says the brand looks for about $150,000 net worth and $75,000 liquid.</div></div>
+      <div class="fact st"><div>The franchisor's own website today</div><span>$45,000 fee; $55,627 to $75,988 total <span class="tag WEB">WEB</span></span><div class="c">A second directory, citing a 2026 disclosure document, also shows $45,000.</div></div>
+      <div class="flagbox"><b>Worth one question to the franchisor.</b> Public pages show a $45,000 fee while Syed and Sobia paid $49,500. The likely reason is a later amendment to the disclosure document or an out-of-date website, but ask which fee schedule applied on their signing date and why.</div>
+      <p class="src">Sources: <a href="https://franchising.storytimechess.com/the-numbers" rel="noopener">franchise site, The Numbers</a> · <a href="https://frannet.com/franchise-directory/story-time-chess/" rel="noopener">FranNet</a> · <a href="https://franchiseoverview.com/company/story-time-chess" rel="noopener">FranchiseOverview</a></p>
+    </div>
+
+    <div class="panel"><h3>Franchisee successes and failures</h3>
+      <div class="fact"><div>Track record of franchisees</div><span>None yet <span class="tag FDD">FDD</span></span><div class="c">Only two franchised outlets exist, both opened in 2025 in Florida. There is no franchisee with a full second year, so there is neither a success story nor a failure to study.</div></div>
+      <div class="fact"><div>What the brand has proved</div><span class="tag WEB">WEB</span><div class="c">A teaching method and a retail product: it reports 400+ tutors, 50,000 students and 600+ partner schools, and a prize-winning board game.</div></div>
+      <div class="fact"><div>What it has not proved</div><span class="tag FDD">FDD</span><div class="c">That an independent owner in a mid-size city can make the unit pay. The disclosure document's own risk page flags the short operating history.</div></div>
+      <div class="fact"><div>Florida</div><span class="tag WEB">WEB</span><div class="c">The brand's site lists an Orlando market with school and community classes. Confirm in Item 20 whether that is one of the two franchisees, then call both.</div></div>
+      <p class="src">Sources: <a href="https://www.franchising.com/storytime_chess/" rel="noopener">Franchising.com</a> · <a href="https://storytimechess.com/locations/fl/orlando" rel="noopener">Orlando page</a></p>
+    </div>
+
+    <div class="panel"><h3>Louisville: geography and market</h3>
+      <div class="fact"><div>Jefferson County population, 2025</div><span>795,222 <span class="tag WEB">WEB</span></span><div class="c">About 331,500 households; 37% of adults hold a bachelor's degree or higher.</div></div>
+      <div class="fact"><div>Children under 5; under 18</div><span>6.1%; 21.6% <span class="tag WEB">WEB</span></span><div class="c">Census Bureau estimates.</div></div>
+      <div class="fact"><div>Children aged 3 to 8, our estimate</div><span>about 58,000 <span class="tag ASSUMED">ASSUMED</span></span><div class="c">Six single years of age at roughly 1.2% of the population each. A rough count, not a census figure.</div></div>
+      <div class="fact st"><div>What break-even asks of that market</div><span id="frShare"></span><div class="c">At the Los Angeles average of $166.27. Our notes from Item 19 do not say whether a "lesson" is a private lesson or a whole class, so this cannot yet be turned into a number of children. Louisville pricing is the first thing to test. <span class="tag MODEL">MODEL</span></div></div>
+      <div class="fact"><div>Their territory</div><span>Not yet defined <span class="tag FA">FA</span></span><div class="c">Attachment 2 in the signed agreement is blank. Which schools and ZIP codes fall inside it decides how much of the county they can sell to.</div></div>
+      <p class="src">Source: <a href="https://www.census.gov/quickfacts/jeffersoncountykentucky" rel="noopener">Census Bureau QuickFacts, Jefferson County</a></p>
+    </div>
+
+    <div class="panel"><h3>Competition in Louisville</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Who</th><th class="l">What they offer</th><th class="l">Overlap with ages 3 to 8</th></tr></thead>
+        <tbody>
+          <tr><td>The Knight School Kentucky</td><td class="l">After-school chess teams inside Louisville schools, with a separate kindergarten division; also evening classes</td><td class="l">Direct, from kindergarten up. Already inside schools the franchise would approach</td></tr>
+          <tr><td>Chess Education Foundation</td><td class="l">Classes, clubs, tournaments and summer camps from a centre on Brownsboro Road</td><td class="l">Partial: school-age children</td></tr>
+          <tr><td>West Louisville Chess Club and league</td><td class="l">After-school chess in Jefferson County Public Schools and community tournaments, largely volunteer and low cost</td><td class="l">Partial: mostly age 7 and up</td></tr>
+          <tr><td>YMCA and community clubs</td><td class="l">Club play</td><td class="l">Low</td></tr>
+          <tr><td>Online academies and apps</td><td class="l">Live online classes and self-serve apps</td><td class="l">Low under age 6</td></tr>
+        </tbody></table></div>
+      <p class="note">The gap Story Time Chess aims at is ages 3 to 5, before most programmes start. The risk is that the school channel is already served for kindergarten and above. Ask the Florida owners how many of their sales come from schools against private lessons. <span class="tag WEB">WEB</span></p>
+      <p class="src">Sources: <a href="https://tkslouisville.jumbula.com/elementary-chess" rel="noopener">The Knight School</a> · <a href="https://www.amilia.com/store/en/chess-education/shop/activities/5050633" rel="noopener">Chess Education Foundation</a> · <a href="https://lpm.org/news/2023-07-16/shawnee-neighborhood-chess-classic-draws-adults-and-kids-from-across-louisville" rel="noopener">Louisville Public Media</a> · <a href="https://kingdomofchess.com/?p=23688" rel="noopener">a competitor's round-up of local options</a></p>
+    </div>
+
+    <div class="panel"><h3>Kentucky context</h3>
+      <div class="fact"><div>State income tax used in the model</div><span>3.5% <span class="tag LAW">LAW</span></span><div class="c">Corporate rate 5% for option A.</div></div>
+      <div class="fact"><div>Louisville Metro</div><span>2.2% <span class="tag LAW">LAW</span></span><div class="c">Occupational tax on wages and on business net profit; register with the Metro Revenue Commission.</div></div>
+      <div class="fact"><div>Limited Liability Entity Tax</div><span>$175 minimum <span class="tag LAW">LAW</span></span><div class="c">Not in the model.</div></div>
+      <div class="fact"><div>Disputes with the franchisor</div><span>Tennessee <span class="tag FDD">FDD</span></span><div class="c">Flagged on the disclosure document's risk page. Kentucky has no franchise registration law of its own, so the federal disclosure rule is the protection. Confirm with counsel.</div></div>
+      <div class="fact"><div>Working with children</div><span class="tag ASSUMED">ASSUMED</span><div class="c">Schools and childcare centres will expect background checks and insurance certificates for every tutor. Budget time for it before the first class.</div></div>
+    </div>
+
+    <div class="panel"><h3>Recent news</h3>
+      <div class="fact"><div>Lightbridge Academy partnership</div><span>Dec 2025 <span class="tag WEB">WEB</span></span><div class="c">The curriculum goes into a national childcare chain. Good for the brand; ask whether such corporate deals count inside or outside a franchisee's territory.</div></div>
+      <div class="fact"><div>PlayMonster distribution</div><span>2025 <span class="tag WEB">WEB</span></span><div class="c">The games business moved to a larger toy company, leaving the founders to focus on teaching and franchising.</div></div>
+      <div class="fact"><div>Lender registry listing</div><span>2026 <span class="tag WEB">WEB</span></span><div class="c">The franchise site says it is a verified member of the FRANdata registry, which lenders use. That is a listing, not an endorsement.</div></div>
+    </div>
+
+    <div class="panel"><h3>Questions this raises for the franchisor</h3>
+      <ul class="plain">
+        <li>Why do public pages show a $45,000 fee when the signed fee was $49,500?</li>
+        <li>What did each Florida franchisee sell in the first twelve months, and what share came from schools?</li>
+        <li>What price per lesson do you expect in Louisville, against $166 in Los Angeles?</li>
+        <li>Do national partnerships such as childcare chains sell inside our territory, and who gets the revenue?</li>
+        <li>Who owns the franchisor, and what happens to our agreement if the brand is sold?</li>
+      </ul>
+      <div class="chips" style="margin-top:8px"><button type="button" id="frCopy">Copy these questions</button></div><div class="status" id="frMsg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BRIEF ============================ -->
+<style>
+.kb details{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.kb summary{cursor:pointer;font-weight:600;font-size:14px}
+.kb details p{margin:8px 0 4px;max-width:72ch} .kb .ref{font-size:12px;color:var(--muted)}
+</style>
+<section class="view" id="v-brief">
+  <h2>Brief</h2>
+  <p class="lead">Every fact the assistant can use, grouped by topic. Search it directly if the assistant is unavailable.</p>
+  <div class="stack">
+    <input id="kbSearch" type="search" placeholder="Search the brief" aria-label="Search the brief">
+    <div class="chips" id="topics"></div>
+    <div class="kb stack" id="kbList"></div>
+  </div>
+</section>
+
+<!-- ============================ PLAN ============================ -->
+<style>
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
+.step input{width:20px;height:20px;margin-top:2px;padding:0}
+.step .t{font-weight:500} .step.done .t{color:var(--muted);text-decoration:line-through}
+.step .d{font-size:12.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px}
+</style>
+<section class="view" id="v-plan">
+  <h2>Plan</h2>
+  <p class="lead">The hour, then the checklist. A step shows what it is waiting on until those steps are ticked.</p>
+  <div class="stack">
+    <div class="panel scroll"><table>
+      <thead><tr><th>Minutes</th><th class="l">Topic</th><th class="l">Goal</th></tr></thead>
+      <tbody>
+        <tr><td>0 to 5</td><td class="l">Letter countersigned; $250 fee collected</td><td class="l">Engagement in place</td></tr>
+        <tr><td>5 to 15</td><td class="l">Advisory Report, Sections 1 and 2</td><td class="l">Recommendation heard; facts confirmed</td></tr>
+        <tr><td>15 to 30</td><td class="l">Advisory Report, Section 3: the unit table</td><td class="l">They see why the manager's pay decides the outcome</td></tr>
+        <tr><td>30 to 42</td><td class="l">Simulation Walkthrough: rules, then Case 2</td><td class="l">They can explain the steady case back</td></tr>
+        <tr><td>42 to 50</td><td class="l">Pre-Mortem Report: Case 1 and tripwires</td><td class="l">They name a loss limit</td></tr>
+        <tr><td>50 to 60</td><td class="l">Advisory Report, Sections 6 and 7</td><td class="l">Owners and dates on steps 2, 3 and 4</td></tr>
+      </tbody></table></div>
+    <div class="panel"><h3>Checklist <span class="pill info" id="stepCount"></span></h3><div id="steps"></div>
+      <p class="note">Critical path: 2, 4, 5, 6, 7, 11. Ticks are kept on this device only.</p></div>
+  </div>
+</section>
+
+<!-- ============================ DOCUMENTS ============================ -->
+<style>
+.doc{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--rule)}
+.doc:last-child{border-bottom:0}
+.doc .n{font-weight:600} .doc .n i{font:500 11px/1 var(--mono);font-style:normal;color:var(--muted);margin-right:6px} .doc .s{font-size:12.5px;color:var(--muted);max-width:60ch}
+</style>
+<section class="view" id="v-documents">
+  <h2>Documents</h2>
+  <p class="lead">All nine files in one place. The Simulation Walkthrough is now version 3; version 2 is kept beside it. Reports 1 to 4 are the client package; 6 is needed only if the rollover is pursued.</p>
+  <div class="stack">
+    <div class="status" id="docMsg" aria-live="polite"></div>
+    <div class="panel"><h3>Client package</h3><div id="docsClient"></div></div>
+    <div class="panel"><h3>Conditional and previous</h3><div id="docsInternal"></div></div>
+    <div class="panel"><h3>Source documents from the clients</h3><div id="docsSource"></div>
+      <p class="note">Syed's retirement account statement is deliberately not stored here; only its balance is quoted in the brief.</p></div>
+    <div class="panel">
+      <h3>Also available</h3>
+      <div class="chips" style="margin-top:6px"><button type="button" id="kbSave">Download the knowledge base</button><button type="button" id="gridSave">Download the numbers grid (CSV)</button></div>
+      <p class="note">General calculator for other clients: <a href="https://claude.ai/artifact/EYw1wQ1Zw1PrJBwq5RHcLV" rel="noopener">ROBS Decision Workbench</a>. Main outside source: <a href="https://www.irs.gov/retirement-plans/rollovers-as-business-start-ups-compliance-project" rel="noopener">Internal Revenue Service, ROBS compliance project</a>.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+/* Version 4: dark header band, icon tabs, collapsible panels, ask drawer, guided walkthrough. */
+:root{--band:#10282d;--band2:#17353b;--bandink:#e9f1f1;--bandmuted:#9fb7ba;--accent:#e0b060}
+header.top{max-width:none;margin:0;padding:0;background:var(--band);color:var(--bandink)}
+header.top .in{max-width:980px;margin:0 auto;padding:16px 16px 12px;display:flex;gap:14px 24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+header.top .eyebrow{color:var(--accent)} header.top h1{color:var(--bandink);font-size:23px;margin:6px 0 4px}
+header.top h1 span{color:var(--bandmuted);font-weight:600;white-space:nowrap} header.top p{color:var(--bandmuted);font-size:12.5px}
+header.top .brand{min-width:0;flex:1 1 380px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .ctl label{font-size:12px;color:var(--bandmuted)}
+.ctl select{width:auto;background:var(--band2);color:var(--bandink);border-color:#35555b;padding:7px 10px;font-size:13.5px}
+.ctl button{border-color:#35555b;background:transparent;color:var(--bandink)} .ctl button.go{background:var(--accent);border-color:var(--accent);color:#1b1503;font-weight:600}
+nav.tabs{background:var(--band);border-bottom:0;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+nav.tabs .in{gap:2px;padding:0 12px}
+nav.tabs a{display:inline-flex;gap:7px;align-items:center;border-radius:8px 8px 0 0;padding:10px 12px 9px;color:var(--bandmuted);border-bottom:3px solid transparent}
+nav.tabs a[aria-current="page"]{background:var(--band2);color:var(--bandink);border-bottom-color:var(--accent)}
+p.lead b{color:var(--ink)}
+.tag.ASSUMED{border:1px dashed currentColor;padding:3px 5px}
+.ov{margin:0 0 8px;max-width:72ch} #ovRef{font-size:12px;color:var(--muted)}
+/* collapsible panels */
+.panel.cp>.phead{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:-4px -4px 8px;padding:4px;border-radius:8px}
+.panel.cp>.phead:hover{background:var(--wash)}
+.panel.cp>.phead .chev{flex:none;width:22px;height:22px;border:1px solid var(--rule);border-radius:6px;display:grid;place-items:center;margin-top:1px;background:var(--paper);padding:0;color:var(--muted)}
+.panel.cp>.phead .chev svg{transition:transform .2s} .panel.cp.closed>.phead .chev svg{transform:rotate(-90deg)}
+.panel.cp>.phead .pt{min-width:0;flex:1} .panel.cp>.phead h3{margin:0}
+.panel.cp>.phead .th{font-size:12.5px;color:var(--muted);margin-top:1px}
+.panel.cp.closed>.phead{margin-bottom:-4px} .panel.cp.closed>*:not(.phead){display:none}
+.panel.cp.spot{box-shadow:0 0 0 2px var(--accent)}
+.vtools{display:flex;gap:6px;justify-content:flex-end;margin:-4px 0 10px} .vtools button{font-size:12px;padding:6px 10px;border-radius:999px}
+/* ask drawer */
+#askFab{position:fixed;right:16px;bottom:16px;z-index:20;display:inline-flex;gap:8px;align-items:center;padding:12px 16px;border-radius:999px;background:var(--band);color:var(--bandink);border:1px solid #35555b;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+body.wt #askFab{bottom:86px}
+.drawer{position:fixed;z-index:30;right:0;bottom:0;top:0;width:min(520px,100%);background:var(--paper);border-left:1px solid var(--rule);box-shadow:-12px 0 30px rgba(0,0,0,.25);overflow-y:auto;padding:14px 16px 20px}
+.drawer[hidden]{display:none}
+.drawer .dhead{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:10px;position:sticky;top:-14px;background:var(--paper);padding:14px 0 8px;z-index:2}
+/* walkthrough bar */
+#wtBar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--band);color:var(--bandink);padding:10px 14px;display:none;box-shadow:0 -6px 18px rgba(0,0,0,.25)}
+body.wt #wtBar{display:block} body.wt main{padding-bottom:150px}
+#wtBar .in{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#wtBar .t{flex:1;min-width:0} #wtBar .t b{display:block;font-size:13.5px} #wtBar .t span{font-size:12px;color:var(--bandmuted);display:block}
+#wtBar .n{font:500 11px/1 var(--mono);color:var(--accent);margin-bottom:3px;display:block}
+#wtBar button{border-color:#35555b;background:transparent;color:var(--bandink);padding:8px 10px} #wtBar button.go{background:var(--accent);border-color:var(--accent);color:#1b1503;font-weight:600}
+@media (max-width:560px){header.top h1{font-size:20px} header.top p{display:none} nav.tabs a{padding:9px 10px 8px;font-size:13px}}
+</style>
+<div id="wtBar" role="region" aria-label="Walkthrough"><div class="in"><div class="t"><span class="n" id="wtN"></span><b id="wtT"></b><span id="wtS"></span></div><button type="button" id="wtBack">Back</button><button type="button" id="wtNext" class="go">Next</button><button type="button" id="wtEnd" aria-label="End walkthrough">End</button></div></div>
+</main>
+
+<script src="model.js"></script>
+<script src="calc.js"></script>
+<script src="steps.js"></script>
+<script src="kb.js"></script>
+<script>
+(function(){
+var M=window.ROBS, C=window.CLIENT, KB=window.KB, DOCS=window.DOCS, F=window.FACTS;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function usd(n){ if(!isFinite(n)) return '–'; var r=Math.round(n/100)*100; return (r<0?'−$':'$')+Math.abs(r).toLocaleString('en-US'); }
+function num(n,cls){ return '<span'+(n<-50?' class="neg"':'')+'>'+usd(n)+'</span>'; }
+function td(n){return '<td'+(n<-50?' class="neg"':'')+'>'+usd(n)+'</td>';}
+function get(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function put(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function say(id,t){ $(id).textContent=t; }
+var TAGS={CLIENT:'Told to us by Syed and Sobia',FDD:'Franchise Disclosure Document',FA:'Franchise agreement',QUOTE:'FranFund quote',LAW:'Tax or benefits rule',ASSUMED:'Our assumption: change it',MODEL:'Calculated from other rows'};
+function tag(t){ return '<span class="tag '+t+'" title="'+esc(TAGS[t])+'">'+t+'</span>'; }
+
+/* ---------------- state ---------------- */
+var I=Object.assign({}, C.DEF, get('desk4-calc',{})), R=null, RO=null, ci=1, yi=0, TEXT={case1:1,case2:1,case3:1};
+var NODES={}, FEEDS={};
+
+/* ---------------- inputs (static rows, live values) ---------------- */
+var INP=[
+ ['I1','wages','Combined household wages','CLIENT','2025 tax return, line 1z, as Syed wrote on December 2. It sets the 24% federal bracket used to price every loss and gain.'],
+ ['I2','feePaid','Franchise fee already paid','CLIENT','Paid November 23, 2026 from joint checking. Written off over 15 years, $3,300 a year.'],
+ ['I3','cashIn','Cash put into the company','ASSUMED','The disclosure document says $16,079 to $37,727 beyond the fee, but leaves out early payroll and royalties. The rollover under A; savings under B.'],
+ ['I4','startup','Start-up costs, year one','FDD','About the middle of Item 7 beyond the fee: equipment, insurance, training travel, opening advertising.'],
+ ['I5','manager','Full-time manager pay','ASSUMED','Item 15 requires a full-time General Manager. The pay is our guess and the biggest swing item: ask them.'],
+ ['I6','overhead','Other overhead','ASSUMED','Insurance, software, vehicle, supplies, bookkeeping.'],
+ ['I7','laborPct','Instructor pay, % of sales','FDD','33.98% at the franchisor\'s Los Angeles outlet in 2025 (Item 19, unaudited).'],
+ ['I8','procPct','Card processing, % of sales','FDD','3% at the Los Angeles outlet (Item 19).'],
+ ['I9','advPct','Advertising, % of sales','FDD','2.63% at the Los Angeles outlet; the agreement sets a floor of $500 a month.'],
+ ['I10','setup','FranFund setup fee','QUOTE','One time. Nothing is signed or paid.'],
+ ['I11','monthly','FranFund monthly fee','QUOTE','Plan administration, every month the plan exists.'],
+ ['I12','attorney','Attorney\'s opinion','ASSUMED','Independent written opinion before any rollover. Not needed for B.'],
+ ['I13','ownerWage','Owner wage, each','ASSUMED','Under A both must be paid employees every year. Under B the same pay starts only when the company is profitable.'],
+ ['I14','growth','Growth of invested money, % a year','ASSUMED','Applied to retirement money left alone (B) and to savings kept (A).'],
+ ['I15','retRate','Tax on retirement withdrawals, %','ASSUMED','Why a retirement dollar counts as 78 cents.'],
+ ['I16','multiple','Sale price, times year-five profit','ASSUMED','A small service business; zero if it closes early.'],
+ ['I17','case1','Case 1 sales by year','ASSUMED','Struggles. Fewer than five years means it closes.'],
+ ['I18','case2','Case 2 sales by year','ASSUMED','Steady. For scale, Los Angeles did about $250,000 a territory in year four.'],
+ ['I19','case3','Case 3 sales by year','ASSUMED','Strong.']
+];
+var INFEEDS={I1:['T5','T6','T10'],I2:['T6','T8','T10'],I3:['T1','T11','T12'],I4:['U11'],I5:['U9','X2'],I6:['U10'],I7:['U2'],I8:['U7'],I9:['U8'],I10:['T3'],I11:['T3'],I12:['T4'],I13:['T5'],I14:['T11','T12'],I15:['T10','T12'],I16:['U14'],I17:['U1'],I18:['U1'],I19:['U1']};
+function lk(id){ return '<button type="button" class="lk" data-go="'+id+'">'+id+'</button>'; }
+function links(from,feeds){ var h='';
+  if(from&&from.length) h+='<span class="dir">from</span>'+from.map(lk).join('');
+  if(feeds&&feeds.length) h+='<span class="dir'+(from&&from.length?' f':'')+'">feeds</span>'+feeds.map(lk).join('');
+  return h?'<div class="links">'+h+'</div>':''; }
+function inputsRender(){
+  $('inputs').innerHTML=INP.map(function(r){ var wide=TEXT[r[1]];
+    return '<div class="row" data-id="'+r[0]+'"><div class="id">'+r[0]+'</div><div><div class="lab"><label for="'+r[1]+'">'+esc(r[2])+'</label></div><div class="cm">'+esc(r[4])+'</div></div>'+
+      '<div class="val"><input id="'+r[1]+'"'+(wide?' class="wide"':' inputmode="decimal"')+' value="'+esc(I[r[1]])+'">'+tag(r[3])+'</div>'+links(null,INFEEDS[r[0]])+'</div>'; }).join('');
+}
+function read(){ Object.keys(C.DEF).forEach(function(k){ var el=$(k); if(!el) return; var v=el.value; if(TEXT[k]) I[k]=v; else { var n=parseFloat(String(v).replace(/[$,\s]/g,'')); I[k]=isFinite(n)?n:0; } }); }
+
+/* ---------------- ledger rows ---------------- */
+function rowHTML(n){ var v;
+  if(n.a!==undefined) v='<div class="ab"><i class="A">A</i>'+num(n.a)+'<i class="B">B</i>'+num(n.b)+'</div>';
+  else v=(n.text?esc(n.text):num(n.v));
+  return '<div class="row'+(n.tot?' tot':'')+'" data-id="'+n.id+'"><div class="id">'+n.id+'</div><div><div class="lab">'+esc(n.label)+'</div><div class="cm">'+esc(n.note)+'</div></div><div class="val">'+v+tag(n.tag)+'</div>'+links(n.from,FEEDS[n.id])+(n.step?drawer(n.step):'')+'</div>'; }
+function exd(v,sign){ var r=(v<0?-1:1)*Math.round(Math.abs(v)); if(r===0) return '$0'; var t='$'+Math.abs(r).toLocaleString('en-US'); return r<0?'−'+t:(sign?'+'+t:t); }
+function agrid(rows){ return '<div class="ag">'+rows.map(function(r){ var k=r.s?' s':r.m?' m':''; return '<div class="'+k+'">'+esc(r.l)+'</div><div class="v'+k+'">'+exd(r.v,!r.m)+'</div>'; }).join('')+'</div>'; }
+function drawer(s){ var cols=s.both?'<div class="arcols one"><div><h4 class="S">The same in A and B</h4>'+agrid(s.both)+'</div></div>':
+    '<div class="arcols"><div><h4 class="A">A. Rollover</h4>'+agrid(s.A)+'</div><div><h4 class="B">B. Savings</h4>'+agrid(s.B)+'</div></div>';
+  return '<details class="ar"'+(OPEN[s.id]?' open':'')+' data-step="'+s.id+'"><summary>Arithmetic, reason and reference</summary><div class="arbox"><div class="theme">'+esc(s.theme)+'</div>'+cols+
+    '<div class="why"><b>Why.</b> '+esc(s.reason)+'<span class="rf"><b>Reference.</b> '+esc(s.ref)+'</span></div></div></details>'; }
+var OPEN={};
+function build(){
+  var c=R.cases[ci], us=c.units, all=yi<0||yi>=us.length, u={}, k;
+  if(all){ ['revenue','labor','laborTax','royalty','brand','systems','processing','advertising','manager','managerTax','overhead','startup','profit'].forEach(function(f){ u[f]=us.reduce(function(s,x){ return s+x[f]; },0); }); } else u=us[yi];
+  var when=all?('all '+c.years+' years'):('year '+(yi+1)), caseIn='I'+(17+ci), minR=C.MIN_ROYALTY[Math.min(4,all?0:yi)]*12;
+  var A=c.A, B=c.B, n=c.years, planP=Math.round(R.planPct*100)+'%', ownP=(100-Math.round(R.planPct*100))+'%';
+  var wageCostA=A.wages-A.netWages+A.employerTax, inA=A.pool-A.shortfall+A.netWages;
+  var U=[
+   {id:'U1',label:'Sales',v:u.revenue,tag:'ASSUMED',note:'Lesson revenue, '+when+'. Set by the case path.',from:[caseIn]},
+   {id:'U2',label:'Instructor pay',v:-u.labor,tag:'FDD',note:I.laborPct+'% of sales, the Los Angeles outlet\'s ratio.',from:['U1','I7']},
+   {id:'U3',label:'Payroll tax on instructors',v:-u.laborTax,tag:'LAW',note:'Employer share, 7.65% of instructor pay.',from:['U2']},
+   {id:'U4',label:'Royalty',v:-u.royalty,tag:'FA',note:'The greater of 7% of sales or the monthly minimum'+(all?'.':' ('+usd(minR)+' this year).')+' Due even if sales are low.',from:['U1']},
+   {id:'U5',label:'Brand fund',v:-u.brand,tag:'FA',note:'2% of sales. The agreement allows the franchisor to raise it to 3%.',from:['U1']},
+   {id:'U6',label:'Systems fee',v:-u.systems,tag:'FA',note:'$200 a month, fixed.',from:[]},
+   {id:'U7',label:'Card processing',v:-u.processing,tag:'FDD',note:I.procPct+'% of sales.',from:['U1','I8']},
+   {id:'U8',label:'Local advertising',v:-u.advertising,tag:'FA',note:'The greater of $500 a month or '+I.advPct+'% of sales.',from:['U1','I9']},
+   {id:'U9',label:'Full-time manager, with payroll tax',v:-(u.manager+u.managerTax),tag:'ASSUMED',note:'Not in the franchisor\'s Item 19 figures. Set this to 0 to see an owner managing unpaid.',from:['I5']},
+   {id:'U10',label:'Other overhead',v:-u.overhead,tag:'ASSUMED',note:'Fixed costs of running from a home office.',from:['I6']},
+   {id:'U11',label:'Start-up costs',v:-u.startup,tag:'FDD',note:'Year one only.',from:['I4']},
+   {id:'U12',label:'Profit before owner pay, '+when,v:u.profit,tag:'MODEL',note:'U1 less U2 to U11. Before any pay to Syed or Sobia and before income tax.',from:['U1','U2','U3','U4','U5','U6','U7','U8','U9','U10','U11'],tot:1},
+   {id:'U13',label:'All '+n+' years added up',v:c.profit,tag:'MODEL',note:'Year by year: '+c.path.map(usd).join(', ')+'. This single figure goes into both funding columns.',from:['U12']},
+   {id:'U14',label:'Sale price at the end of year five',v:c.price,tag:'ASSUMED',note:c.closed?'The business closes in year '+n+', so there is nothing to sell.':I.multiple+' times year-five profit of '+usd(c.path[4])+'.',from:['U12','I16']}
+  ];
+  var T=[
+   {id:'T1',label:'Money put into the company',a:A.moneyIn,b:B.moneyIn,tag:'CLIENT',note:'The rollover under A; your own savings under B. The same amount, so the comparison is fair.',from:['I3']},
+   {id:'T2',label:'Add '+n+' years of business results',a:A.profit,b:B.profit,tag:'MODEL',note:'Identical in both columns: the funding choice does not change what the business earns.',from:['U13']},
+   {id:'T3',label:'Subtract FranFund fees',a:-A.fees,b:0,tag:'QUOTE',note:usd(I.setup)+' setup plus $'+I.monthly+' a month for '+(12*n)+' months.',from:['I10','I11']},
+   {id:'T4',label:'Subtract the attorney\'s opinion',a:-A.attorney,b:0,tag:'ASSUMED',note:'Needed before a rollover; not needed for B.',from:['I12']},
+   {id:'T5',label:'Subtract the tax cost of paying yourselves',a:-wageCostA,b:-B.employerTax,tag:'LAW',note:'A: both must be paid every year, so payroll and income tax are lost even in loss years. B: employer payroll tax on pay taken in profitable years only.',from:['I13','I1']},
+   {id:'T6',label:'Subtract income tax on the results',a:-A.corpTax,b:-(B.incomeTax+B.louisville),tag:'LAW',note:'A: the company pays, and early losses wait inside it. B: on your own return; a positive figure is tax saved by a loss, which needs more than 500 hours of your own work.',from:['U12','I1','I2']},
+   {id:'T7',label:'Add the sale of the business',a:A.price,b:B.price,tag:'ASSUMED',note:'Same price either way.',from:['U14']},
+   {id:'T8',label:'Subtract tax on the sale or closure',a:-A.saleTax,b:-B.endTax,tag:'LAW',note:'A: about 25% inside the company. B: 18.5% once; on a closure the unrecovered fee becomes a deduction, shown as a plus.',from:['T7','I2']},
+   {id:'T9',label:'In hand from the business',a:inA,b:B.inHand,tag:'MODEL',note:'T1 to T8 added up.'+(A.shortfall>0?' Under A the company ran out of cash and '+usd(A.shortfall)+' more of savings went in.':''),from:['T1','T2','T3','T4','T5','T6','T7','T8'],tot:1},
+   {id:'T10',label:'Subtract tax still to come on the way out',a:-(A.planLaterTax+A.personalTax),b:0,tag:'LAW',note:'A only: the plan owns '+planP+' and that share is taxed when withdrawn; your '+ownP+' is taxed a second time. A plus is a deductible loss.',from:['T9','I15','I1','I2']},
+   {id:'T11',label:'Your own savings',a:A.savingsReturn,b:B.ownOut,tag:'ASSUMED',note:'A: you keep '+usd(I.cashIn)+' of savings, which could earn this much after tax. B: take your '+usd(I.cashIn)+' back out so both columns start level.',from:['I3','I14']},
+   {id:'T12',label:'Add retirement money left invested',a:0,b:B.retirementCounted,tag:'ASSUMED',note:'B only: '+usd(I.cashIn)+' grows to '+usd(R.k)+' in five years and counts at '+Math.round(100-I.retRate)+' cents on the dollar.',from:['I3','I14','I15']},
+   {id:'T13',label:'Position after five years',a:A.total,b:B.total,tag:'MODEL',note:'T9 to T12 added up. B is '+(c.lead>=0?'ahead':'behind')+' by '+usd(Math.abs(c.lead))+'.',from:['T9','T10','T11','T12'],tot:1}
+  ];
+  var ST=window.STEPS(I,R,c), SM={}; ST.forEach(function(s){ SM[s.id]=s; });
+  T.forEach(function(t){ t.step=SM[t.id]; });
+  T.push({id:'T14',label:'Less what you would have had anyway',a:SM.T14.a,b:SM.T14.b,tag:'ASSUMED',note:'Left alone, the retirement money and the savings would still have grown. Taking that out shows what the business itself added.',from:['T11','T12'],step:SM.T14},
+         {id:'T15',label:'Less the franchise fee already paid',a:SM.T15.a,b:SM.T15.b,tag:'CLIENT',note:'Spent under both options, so it sits outside the A against B comparison, but it belongs in the answer for the whole venture.',from:['I2'],step:SM.T15},
+         {id:'T16',label:'What the venture itself adds',a:SM.T16.a,b:SM.T16.b,tag:'MODEL',note:'T13 less T14 and T15. A minus means the family would have been better off not buying the franchise.',from:['T13','T14','T15'],tot:1,step:SM.T16});
+  var wd=I.cashIn*(R.base.marginal+0.035+0.10), fees5=I.setup+60*I.monthly;
+  var X=[
+   {id:'X1',label:'B ahead of A, '+c.name.toLowerCase(),v:c.lead,tag:'MODEL',note:'T13 for B less T13 for A. All three cases: '+R.cases.map(function(x){ return usd(x.lead); }).join(', ')+'.',from:['T13'],tot:1},
+   {id:'X2',label:'Break-even sales with a paid manager',v:R.breakEven,tag:'MODEL',note:'The yearly sales at which U12 is zero, using year-five minimum fees. With an owner managing unpaid it falls to '+usd(RO.breakEven)+'.',from:['I5','U12']},
+   {id:'X3',label:'Rollover provider fees over five years',v:fees5,tag:'QUOTE',note:usd(I.setup)+' plus 60 months at $'+I.monthly+': '+Math.round(100*fees5/Math.max(1,I.cashIn))+'% of the money rolled over.',from:['I10','I11']},
+   {id:'X5',label:'The whole venture under B, '+c.name.toLowerCase(),v:SM.T16.b,tag:'MODEL',note:'After the fee and after what they would have had anyway. All three cases: '+R.cases.map(function(x){ return usd(window.STEPS(I,R,x)[15].b); }).join(', ')+'.',from:['T16']},
+   {id:'X4',label:'Cost of simply withdrawing the money',v:wd,tag:'LAW',note:'Tax and the 10% early-withdrawal addition on '+usd(I.cashIn)+', assuming both are under 59 and a half. The most expensive route.',from:['I3','I1']}
+  ];
+  FEEDS={}; NODES={};
+  Object.keys(INFEEDS).forEach(function(k){ FEEDS[k]=INFEEDS[k]; });
+  U.concat(T,X).forEach(function(nd){ NODES[nd.id]=nd; (nd.from||[]).forEach(function(f){ if(f.charAt(0)==='I') return; (FEEDS[f]=FEEDS[f]||[]).push(nd.id); }); });
+  FEEDS.U13=['T2']; FEEDS.U14=['T7']; FEEDS.U12=['U13','U14','T6','X2']; FEEDS.T13=['T16','X1']; FEEDS.I2=['T6','T8','T10','T15'];
+  INP.forEach(function(r){ NODES[r[0]]={id:r[0],label:r[2],tag:r[3],note:r[4],v:I[r[1]],raw:1}; });
+  $('unit').innerHTML=U.map(rowHTML).join(''); $('trail').innerHTML=T.map(rowHTML).join(''); $('result').innerHTML=X.map(rowHTML).join('');
+  $('unitCap').textContent=c.name+', '+when+'. Costs follow the franchise documents; the manager and overhead are ours.';
+  $('trailCap').textContent=c.name+'. Read down: each line is added to the one above. Open any step for its arithmetic, reason and reference: the same sixteen steps as the Simulation Walkthrough, version 3.';
+  $('cards').innerHTML=[
+    ['X1',usd(c.lead),'B ahead of A','MODEL',c.name+'. Savings beats the rollover.'],
+    ['X2',usd(R.breakEven),'Break-even sales a year','MODEL','With a '+usd(I.manager)+' manager. '+usd(RO.breakEven)+' if an owner manages.'],
+    ['X3',usd(fees5),'Rollover fees, five years','QUOTE',Math.round(100*fees5/Math.max(1,I.cashIn))+'% of the amount rolled over.'],
+    ['I3','$16,079 to $37,727','Needed beyond the fee','FDD','Item 7, before early payroll and royalties.']
+  ].map(function(k){ return '<div class="card"><div>'+tag(k[3])+'</div><div class="v" style="'+(k[1].length>12?'font-size:17px':'')+'">'+k[1]+'</div><div class="k">'+esc(k[2])+'</div><div class="c">'+esc(k[4])+'</div><div>'+lk(k[0])+'</div></div>'; }).join('');
+  return {U:U,T:T,X:X};
+}
+function bars(){
+  var W=640,H=240,padT=46,padB=22,vals=[]; R.cases.forEach(function(c){ vals.push(c.A.total,c.B.total); });
+  var mx=Math.max.apply(null,vals.concat([1]))*1.14, mn=Math.min.apply(null,vals.concat([0]))*1.3, span=mx-mn, gw=W/3;
+  function y(v){ return padT+(H-padT-padB)*(mx-v)/span; }
+  var g='<line x1="0" x2="'+W+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--rule)"/>';
+  R.cases.forEach(function(c,i){ var cx=gw*i+gw/2;
+    if(i===ci) g+='<rect x="'+(gw*i+6)+'" y="4" width="'+(gw-12)+'" height="'+(H-8)+'" rx="8" fill="var(--wash)"/>';
+    [[c.A.total,'var(--a)'],[c.B.total,'var(--b)']].forEach(function(b,j){ var v=b[0], top=Math.min(y(v),y(0)), h=Math.abs(y(v)-y(0)), x=cx-58+j*60;
+      g+='<rect x="'+x+'" y="'+top+'" width="54" height="'+Math.max(1,h)+'" rx="3" fill="'+b[1]+'"/><text class="v" x="'+(x+27)+'" y="'+(v>=0?top-5:top+h+13)+'" text-anchor="middle">'+(v<0?'−':'')+'$'+Math.abs(Math.round(v/1000))+'k</text>'; });
+    g+='<text x="'+cx+'" y="20" text-anchor="middle">'+esc(c.name)+'</text>'; });
+  $('bars').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="After-tax position by case for the rollover and for savings">'+g+'</svg>';
+  $('sumTable').innerHTML='<thead><tr><th>Case</th><th>Five-year profit</th><th>A. Rollover</th><th>B. Savings</th><th>B ahead by</th></tr></thead><tbody>'+
+    R.cases.map(function(c){ return '<tr><td>'+esc(c.name)+(c.closed?' <span class="pill bad">closes year '+c.years+'</span>':'')+'</td>'+td(c.profit)+td(c.A.total)+td(c.B.total)+td(c.lead)+'</tr>'; }).join('')+'</tbody>';
+}
+function yearBars(){ var c=R.cases[ci], W=640,H=120,p=c.path, mx=Math.max.apply(null,p.concat([1])), mn=Math.min.apply(null,p.concat([0])), span=(mx-mn)*1.35||1, top=mx+(mx-mn)*0.2, gw=W/5;
+  function y(v){ return 6+(H-12)*(top-v)/span; }
+  var g='<line x1="0" x2="'+W+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--rule)"/>';
+  p.forEach(function(v,i){ var x=gw*i+gw/2-34, t=Math.min(y(v),y(0)), h=Math.abs(y(v)-y(0));
+    g+='<rect x="'+x+'" y="'+t+'" width="68" height="'+Math.max(1,h)+'" rx="3" fill="'+(v<0?'var(--bad)':'var(--good)')+'" opacity="'+(yi===i||yi<0?1:.45)+'"/><text class="v" x="'+(x+34)+'" y="'+(v>=0?t-4:t+h+12)+'" text-anchor="middle">'+(v<0?'−':'')+'$'+Math.abs(Math.round(v/1000))+'k</text>'; });
+  $('yearBars').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Profit before owner pay by year">'+g+'</svg>';
+  var rows=[['Sales','revenue',1],['Instructor pay','labor',-1],['Payroll tax on instructors','laborTax',-1],['Royalty','royalty',-1],['Brand fund','brand',-1],['Systems fee','systems',-1],['Card processing','processing',-1],['Local advertising','advertising',-1],['Manager','manager',-1],['Payroll tax on manager','managerTax',-1],['Other overhead','overhead',-1],['Start-up costs','startup',-1],['Profit before owner pay','profit',1]];
+  $('unitTable').innerHTML='<thead><tr><th>'+esc(c.name)+'</th>'+c.units.map(function(_,i){ return '<th>Year '+(i+1)+'</th>'; }).join('')+'</tr></thead><tbody>'+rows.map(function(r){ return '<tr><td>'+r[0]+'</td>'+c.units.map(function(u){ return td(r[2]*u[r[1]]); }).join('')+'</tr>'; }).join('')+'</tbody>';
+}
+function segs(){
+  $('caseSeg').innerHTML=R.cases.map(function(c,i){ return '<button type="button" data-c="'+i+'" aria-pressed="'+(i===ci)+'">Case '+(i+1)+'</button>'; }).join('');
+  var n=R.cases[ci].years; if(yi>=n) yi=0;
+  $('yearSeg').innerHTML=R.cases[ci].units.map(function(_,i){ return '<button type="button" data-y="'+i+'" aria-pressed="'+(i===yi)+'">Y'+(i+1)+'</button>'; }).join('')+'<button type="button" data-y="-1" aria-pressed="'+(yi<0)+'">All</button>';
+}
+var GRID=null;
+function calc(){ R=C.run(I,M); RO=C.run(Object.assign({},I,{manager:0}),M); segs(); bars(); yearBars(); GRID=build(); verdict(); overview(); put('desk4-calc',I); }
+function verdict(){ var c=R.cases[1]; $('verdict').innerHTML=
+  '<div><b>'+usd(c.lead)+'</b><span>Savings ahead of the rollover, steady case</span></div><div><b>'+usd(R.breakEven)+'</b><span>Sales a year to break even with a paid manager</span></div><div><b>'+usd(RO.breakEven)+'</b><span>Break-even if an owner manages unpaid</span></div>'; }
+function go(id){ var el=document.querySelector('.row[data-id="'+id+'"]'); if(!el) return;
+  if(location.hash!=='#numbers'){ location.hash='numbers'; }
+  var pn=el.closest('.panel'); if(pn) pn.classList.remove('closed');
+  setTimeout(function(){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); },1800); },60); }
+document.addEventListener('click',function(e){ var b=e.target.closest('[data-go]'); if(b){ e.preventDefault(); go(b.dataset.go); return; }
+  var j=e.target.closest('[data-jump]'); if(j){ e.preventDefault(); var t=$(j.dataset.jump); if(t) t.scrollIntoView({block:'start'}); } });
+$('trail').addEventListener('toggle',function(e){ var d=e.target; if(d&&d.dataset&&d.dataset.step) OPEN[d.dataset.step]=d.open; },true);
+$('arAll').addEventListener('click',function(){ document.querySelectorAll('#trail details.ar').forEach(function(d){ d.open=true; OPEN[d.dataset.step]=true; }); });
+$('arNone').addEventListener('click',function(){ document.querySelectorAll('#trail details.ar').forEach(function(d){ d.open=false; }); OPEN={}; });
+$('caseSeg').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; ci=+b.dataset.c; calc(); });
+$('yearSeg').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; yi=+b.dataset.y; segs(); yearBars(); GRID=build(); });
+$('inputs').addEventListener('input',function(){ read(); calc(); });
+$('inputs').addEventListener('submit',function(e){ e.preventDefault(); });
+$('calcReset').addEventListener('click',function(){ I=Object.assign({},C.DEF); inputsRender(); calc(); });
+$('tagkey').innerHTML='<b style="color:var(--ink)">Source tags</b>'+Object.keys(TAGS).map(function(t){ return '<span>'+tag(t)+esc(TAGS[t])+'</span>'; }).join('');
+function calcSummary(inp){
+  var x=inp?Object.assign({},I,inp):I, r=C.run(x,M), ro=C.run(Object.assign({},x,{manager:0}),M);
+  return { inputs:{householdWages:x.wages,cashPutIn:x.cashIn,feePaid:x.feePaid,startupCosts:x.startup,managerPay:x.manager,overhead:x.overhead,instructorPctOfSales:x.laborPct,franFundSetup:x.setup,franFundMonthly:x.monthly,attorney:x.attorney,ownerWageEach:x.ownerWage,growthPct:x.growth,retirementTaxPct:x.retRate,saleMultiple:x.multiple},
+    planOwnsPct:Math.round(r.planPct*100), breakEvenSalesWithManager:Math.round(r.breakEven), breakEvenSalesOwnerManaged:Math.round(ro.breakEven),
+    cases:r.cases.map(function(c){ var st=window.STEPS(x,r,c); return {stepArithmetic:st.map(function(s){ var f=function(g){ return g?g.map(function(q){ return q.l+': '+Math.round(q.v)+(q.m?' (memo)':''); }):undefined; }; return {step:s.id+' '+s.title,A:Math.round(s.a),B:Math.round(s.b),A_lines:f(s.A),B_lines:f(s.B),both_lines:f(s.both)}; }), ventureItself_A:Math.round(st[15].a), ventureItself_B:Math.round(st[15].b), name:c.name, salesByYear:c.revenue, profitBeforeOwnerPayByYear:c.path.map(Math.round), fiveYearProfit:Math.round(c.profit), closes:c.closed, salePrice:Math.round(c.price), A_rollover:Math.round(c.A.total), B_savings:Math.round(c.B.total), B_ahead_by:Math.round(c.lead), A_extraSavingsNeeded:Math.round(c.A.shortfall)}; }) };
+}
+function gridCSV(){ var q=function(s){ return '"'+String(s).replace(/"/g,'""')+'"'; }, out=[['ID','Label','A or value','B','Source tag','Comment','From','Feeds'].join(',')];
+  INP.forEach(function(r){ out.push([r[0],q(r[2]),q(I[r[1]]),'',r[3],q(r[4]),'',q((INFEEDS[r[0]]||[]).join(' '))].join(',')); });
+  GRID.U.concat(GRID.T,GRID.X).forEach(function(n){ out.push([n.id,q(n.label),n.a!==undefined?Math.round(n.a):Math.round(n.v),n.a!==undefined?Math.round(n.b):'',n.tag,q(n.note),q((n.from||[]).join(' ')),q((FEEDS[n.id]||[]).join(' '))].join(',')); });
+  return out.join('\n'); }
+
+/* ---------------- brief ---------------- */
+var topic='All';
+function topics(){ var ts=['All']; KB.forEach(function(e){ if(ts.indexOf(e.t)<0) ts.push(e.t); });
+  $('topics').innerHTML=ts.map(function(t){ return '<button type="button" data-t="'+esc(t)+'"'+(t===topic?' class="primary"':'')+'>'+esc(t)+'</button>'; }).join(''); }
+var STOP=['the','and','for','are','what','with','they','that','this','from','have','has','how','can','does','did','will','would','should','their','them','you','our','not','but','was','were','who','when','why','which','about','into','than','then','there','its','any','all'];
+function words(s){ return String(s).toLowerCase().replace(/[^a-z0-9$%]+/g,' ').split(' ').filter(function(w){ return w.length>2 && STOP.indexOf(w)<0; }); }
+function score(e,ws){ var hay=(e.q+' '+e.q+' '+e.t+' '+e.a).toLowerCase(), s=0; ws.forEach(function(w){ if(hay.indexOf(w)>=0) s+= (e.q.toLowerCase().indexOf(w)>=0?3:1); }); return s; }
+function search(q,n){ var ws=words(q); if(!ws.length) return []; var r=KB.map(function(e){ return {e:e,s:score(e,ws)}; }).filter(function(x){ return x.s>=Math.min(3,ws.length); }).sort(function(a,b){ return b.s-a.s; }); var top=r.length?r[0].s:0; return r.filter(function(x){ return n>2||x.s>=0.75*top; }).slice(0,n).map(function(x){ return x.e; }); }
+function brief(){ var q=$('kbSearch').value.trim(), list=q?search(q,20):KB.filter(function(e){ return topic==='All'||e.t===topic; });
+  $('kbList').innerHTML=list.length?list.map(function(e){ return '<details><summary>'+esc(e.q)+' <span class="pill info">'+esc(e.t)+'</span></summary><p>'+esc(e.a)+'</p><div class="ref">'+esc(e.ref)+'</div></details>'; }).join(''):'<p class="note">Nothing in the brief matches. Add the question to the deferred list from the Ask panel.</p>'; }
+$('topics').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; topic=b.dataset.t; $('kbSearch').value=''; topics(); brief(); });
+$('kbSearch').addEventListener('input',brief);
+
+/* ---------------- plan ---------------- */
+var STEPS=[[1,'Engagement letter signed by Syed and Sobia',[],0,'Done December 2','Aplomb to countersign'],
+ [2,'Franchisor\'s written answers: management plan approved, assignment to the LLC, completed territory page',[1],1,'Dec 11','Syed, Sobia'],
+ [3,'Call both Florida franchisees; ask the franchisor for the backup to Item 19',[1],1,'Dec 11','Syed, Sobia'],
+ [4,'Twelve-month budget using the unit table, the manager\'s actual pay and a written loss limit',[2,3],1,'Dec 15','Syed, Sobia, Aplomb'],
+ [5,'Confirm funding from savings; decline FranFund',[4],0,'Dec 16','Syed, Sobia'],
+ [6,'Form the LLC; obtain the Employer Identification Number',[2,5],0,'Dec 18','Syed, Sobia'],
+ [7,'Franchisor assigns the agreement to the LLC',[2,6],0,'Dec 2026','Franchisor'],
+ [8,'S corporation election (Form 2553); business bank account; record the $49,500 and cash as owner capital',[6],0,'Jan 2027','Aplomb if retained'],
+ [9,'Register with Kentucky and Louisville Metro; payroll, unemployment, workers\' compensation',[6],0,'Jan 2027','Syed, Sobia'],
+ [10,'Hire and train the manager; franchisor training',[2,9],0,'Feb 2027','Syed, Sobia'],
+ [11,'Launch',[7,10],0,'Mar 2027','All']];
+var STEPS_LIST=STEPS; var done=get('desk2-steps',{1:true});
+function steps(){ var n=0;
+  $('steps').innerHTML=STEPS.map(function(s){ var wait=s[2].filter(function(d){ return !done[d]; }); if(done[s[0]]) n++;
+    return '<label class="step'+(done[s[0]]?' done':'')+'"><input type="checkbox" data-n="'+s[0]+'"'+(done[s[0]]?' checked':'')+'><span><span class="t">'+s[0]+'. '+esc(s[1])+'</span><span class="d">'+(s[3]?'<span class="pill warn">Gate</span>':'')+'<span>'+esc(s[4])+' · '+esc(s[5])+'</span>'+
+      (done[s[0]]?'':(wait.length?'<span class="pill bad">Waiting on '+wait.join(', ')+'</span>':'<span class="pill good">Ready</span>'))+'</span></span></label>'; }).join('');
+  $('stepCount').textContent=n+' of '+STEPS.length+' done'; if($('ovStatus')) ovStatus(); }
+$('steps').addEventListener('change',function(e){ var n=e.target.dataset.n; if(!n) return; done[n]=e.target.checked; put('desk2-steps',done); steps(); });
+
+/* ---------------- documents and downloads ---------------- */
+var downloads=null;
+function docRow(d){ var cls=d.who==='Internal'?'warn':d.who==='Client'?'good':'info';
+  return '<div class="doc"><div><div class="n"><i>'+esc(d.n)+'</i>'+esc(d.title)+' <span class="pill '+cls+'">'+esc(d.who)+'</span></div><div class="s">'+d.pages+' pages · '+esc(d.note)+'</div></div><button type="button" data-f="'+esc(d.file)+'">Download PDF</button></div>'; }
+function docs(){ $('docsClient').innerHTML=DOCS.filter(function(d){ return d.who==='Client'; }).map(docRow).join('');
+  $('docsInternal').innerHTML=DOCS.filter(function(d){ return d.who==='Internal'||d.who==='If rollover'||d.who==='Previous'; }).map(docRow).join('');
+  $('docsSource').innerHTML=DOCS.filter(function(d){ return d.who==='Source'; }).map(docRow).join(''); }
+function saveFile(name,data,msgId){
+  if(!downloads){ try{ var bl=(data instanceof Blob)?data:new Blob([data],{type:'text/plain;charset=utf-8'}), u=URL.createObjectURL(bl), l=document.createElement('a'); l.href=u; l.download=name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000); say(msgId,'Saved '+name+'.'); }catch(e){ say(msgId,'Could not save '+name+'.'); } return Promise.resolve(); }
+  return downloads.save({filename:name,data:data}).then(function(){ say(msgId,'Saved '+name+'.'); }, function(err){
+    var c=err&&err.code; say(msgId, c==='declined'?'Download cancelled.': c==='rate_limited'?'Another download is still open. Finish it, then try again.': c==='host_unavailable'?'This app cannot save files. Open the page in a browser to download.':'Could not save '+name+'. Try again from a browser.'); });
+}
+$('v-documents').addEventListener('click',function(e){ var b=e.target.closest('button[data-f]'); if(!b) return; var f=b.dataset.f; say('docMsg','Preparing '+f+'…');
+  fetch('docs/'+f).then(function(r){ if(!r.ok) throw new Error('missing'); return r.blob(); }).then(function(blob){ return saveFile(f,blob,'docMsg'); }, function(){ say('docMsg','That file could not be loaded. Reload the page and try again.'); }); });
+$('kbSave').addEventListener('click',function(){ saveFile('story_time_chess_knowledge_base.json',JSON.stringify({builtOn:'2026-12-02',entries:KB,calculator:calcSummary()},null,1),'docMsg'); });
+$('gridSave').addEventListener('click',function(){ saveFile('story_time_chess_numbers_grid.csv',gridCSV(),'docMsg'); });
+
+/* ---------------- deferred list ---------------- */
+var park=get('desk2-park',[]);
+function parkText(){ return park.map(function(p,i){ return (i+1)+'. '+p.q+(p.why?'  ['+p.why+']':''); }).join('\n'); }
+function parkRender(){ if(window.__ov) ovStatus(); $('parkCount').textContent=park.length; $('park').innerHTML=park.length?park.map(function(p){ return '<li>'+esc(p.q)+(p.why?' <span class="note">'+esc(p.why)+'</span>':'')+'</li>'; }).join(''):'<li class="note">Nothing deferred yet.</li>'; put('desk2-park',park); }
+function parkAdd(q,why){ if(park.some(function(p){ return p.q===q; })) return; park.push({q:q,why:why||''}); parkRender(); }
+$('parkClear').addEventListener('click',function(){ park=[]; parkRender(); say('parkMsg','List cleared.'); });
+$('parkCopy').addEventListener('click',function(){ if(!park.length){ say('parkMsg','Nothing to copy.'); return; }
+  try{ navigator.clipboard.writeText(parkText()).then(function(){ say('parkMsg','Copied.'); },function(){ say('parkMsg','Copy was blocked. Use Download list.'); }); }catch(e){ say('parkMsg','Copy was blocked. Use Download list.'); } });
+$('parkSave').addEventListener('click',function(){ if(!park.length){ say('parkMsg','Nothing to download.'); return; } saveFile('deferred_questions.txt',parkText(),'parkMsg'); });
+
+/* ---------------- assistant ---------------- */
+var sample=null, busy=false, turns=[];
+var CHIPS=['What is the recommendation and why?','Is the rollover ever worth it for us?','Can FranFund pay us back the $49,500?','Walk me through Case 2','What does one territory need to break even?','Can we keep our jobs?','What must the franchisor confirm in writing?','What if the manager costs $30,000?','What do we do next?'];
+$('chips').innerHTML=CHIPS.map(function(c){ return '<button type="button">'+esc(c)+'</button>'; }).join('');
+$('chips').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) ask(b.textContent); });
+function bubble(cls,text){ var d=document.createElement('div'); d.className='msg '+cls; var s=document.createElement('div'); s.textContent=text; d.appendChild(s); $('log').appendChild(d); d.scrollIntoView({block:'nearest'}); return {box:d,body:s}; }
+function meta(b,q,kind){ var m=document.createElement('div'); m.className='meta';
+  var p=document.createElement('span'); p.className='pill '+(kind==='defer'?'warn':kind==='local'?'info':'good'); p.textContent=kind==='defer'?'Deferred for research':kind==='local'?'From the brief (no assistant)':'From the documents'; m.appendChild(p);
+  if(kind!=='defer'){ var d=document.createElement('button'); d.type='button'; d.textContent='Defer this question'; d.addEventListener('click',function(){ parkAdd(q,'deferred by you'); d.disabled=true; d.textContent='Deferred'; }); m.appendChild(d); }
+  b.box.appendChild(m); if(kind==='defer') b.box.classList.add('defer'); }
+function dataset(){ return KB.map(function(e,i){ return '['+(i+1)+'] ('+e.t+') Q: '+e.q+'\nA: '+e.a+'\nRef: '+e.ref; }).join('\n\n'); }
+var RULES='You are the meeting assistant for Mohammed Awaiz Khan, CPA, of Aplomb LLC. He is in a live meeting with clients Syed Hussain and Sobia Farooq about how to fund a Story Time Chess franchise in Louisville, and types their questions to you. Answer ONLY from the DATASET and the LIVE CALCULATOR below.\n'+
+'Rules:\n1. First line: the answer in one or two plain sentences. Then at most four short lines of support, using the exact figures from the dataset. Plain text only: no markdown, no asterisks, no headings.\n'+
+'2. Last line: "Source: " followed by the Ref of the entries you used.\n'+
+'3. If the dataset does not contain the answer, or the question needs a legal judgment, or it depends on a fact listed as not known yet, start with "NEEDS RESEARCH:" and say in one line what is missing and who should answer it (the franchisor, an Employee Retirement Income Security Act attorney, FranFund, or the CPA after the meeting). You may then add one or two lines of what the dataset does say that is related. Never guess. Never use outside knowledge for facts, law, rates or numbers.\n'+
+'4. For a what-if about numbers (different manager pay, sales path, cash put in, income, fees, growth, owner wages), call the simulate tool with only the inputs that change, then report the totals for option A (rollover) and option B (savings). When asked how a number was reached, quote the lines under stepArithmetic for that step and case, the break-even sales if relevant, and say they are model illustrations. To model an owner managing unpaid, set manager to 0.\n'+
+'5. Spell out an abbreviation the first time you use it. ROBS means Rollovers as Business Startups. FDD means Franchise Disclosure Document.\n'+
+'6. Entries with a Ref marked internal are for the CPA only: use them to answer him, but do not suggest handing those documents to the clients.\n'+
+'7. This is not legal advice; do not state legal conclusions as certain.';
+function prompt(q){ var hist=turns.slice(-4).map(function(t){ return (t.r==='q'?'Earlier question: ':'Earlier answer: ')+t.t; }).join('\n');
+  return RULES+'\n\nDATASET\n'+dataset()+'\n\nLIVE CALCULATOR (current inputs and results on screen)\n'+JSON.stringify(calcSummary())+(hist?'\n\nRECENT CONVERSATION\n'+hist:'')+'\n\nQUESTION\n'+q; }
+var TOOL={ name:'simulate', description:'Recalculate the three business cases for option A (ROBS rollover into a C corporation, both owners on payroll) and option B (funded from savings through an LLC taxed as an S corporation, retirement left invested). Pass only the inputs that change; the rest stay as currently on screen. Returns yearly profit before owner pay, after-tax positions after five years and break-even sales.',
+  inputSchema:{type:'object',properties:{wages:{type:'number',description:'Combined household wages'},cashIn:{type:'number',description:'Cash put into the company: rollover under A, savings under B'},feePaid:{type:'number'},startup:{type:'number',description:'Start-up costs in year one'},manager:{type:'number',description:'Full-time manager pay per year; 0 for an owner managing unpaid'},overhead:{type:'number'},laborPct:{type:'number',description:'Instructor pay as percent of sales'},setup:{type:'number'},monthly:{type:'number'},attorney:{type:'number'},ownerWage:{type:'number',description:'Owner wage per person per year'},growth:{type:'number',description:'Percent a year'},retRate:{type:'number',description:'Percent tax on retirement withdrawals'},multiple:{type:'number'},case1:{type:'string',description:'Comma-separated SALES by year; fewer than five years means the business closes'},case2:{type:'string'},case3:{type:'string'}}},
+  execute:function(inp){ var ok={}; Object.keys(inp||{}).forEach(function(k){ if(k in C.DEF) ok[k]=inp[k]; }); return calcSummary(ok); } };
+function localAnswer(q){ var hits=search(q,2); if(!hits.length) return null; return hits.map(function(e){ return e.a+'\nSource: '+e.ref; }).join('\n\n'); }
+function ask(q){ q=String(q||'').trim(); if(!q||busy) return; $('q').value=''; bubble('q',q); var b=bubble('a', sample?'Thinking…':'Searching the brief…');
+  function finish(text,kind){ b.body.textContent=text; meta(b,q,kind); turns.push({r:'q',t:q},{r:'a',t:text.slice(0,600)}); if(kind==='defer') parkAdd(q,'not in the documents'); busy=false; $('send').disabled=false; b.box.scrollIntoView({block:'nearest'}); }
+  function local(){ var t=localAnswer(q); if(t) finish(t,'local'); else finish('NEEDS RESEARCH: nothing in the brief matches this question. It has been added to the deferred list.','defer'); }
+  busy=true; $('send').disabled=true;
+  if(!sample){ local(); return; }
+  sample(prompt(q),{ cache:false, tools:[TOOL], onText:function(o){ if(o&&o.text) b.body.textContent=o.text; } }).then(function(r){
+    var text=(r&&r.text||'').trim(); if(!text){ local(); return; } finish(text, /^NEEDS RESEARCH/i.test(text)?'defer':'ai');
+  }, function(err){ var c=err&&err.code;
+    if(c==='not_granted'||c==='unavailable'||c==='capability_disabled'){ sample=null; say('aiStatus','Assistant not available here. Answers come from searching the brief.'); local(); }
+    else if(c==='rate_limited'){ var t=localAnswer(q); finish((t?t+'\n\n':'')+'The assistant is busy; this came from searching the brief. Try again in a minute.', t?'local':'defer'); }
+    else local(); });
+}
+$('composer').addEventListener('submit',function(e){ e.preventDefault(); ask($('q').value); });
+$('q').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); ask($('q').value); } });
+
+
+/* ---------------- franchise tab ---------------- */
+function franchise(){ var D=C.DEF, r=C.run(D,M), ro=C.run(Object.assign({},D,{manager:0}),M), top=501298, be=r.breakEven, bo=ro.breakEven;
+  $('frBeM').style.width=(100*be/top).toFixed(1)+'%'; $('frBeMv').textContent=usd(be);
+  $('frBeO').style.width=(100*bo/top).toFixed(1)+'%'; $('frBeOv').textContent=usd(bo);
+  var lessons=Math.round(be/166.27); $('frLessons').textContent=lessons.toLocaleString('en-US'); $('frWeek').textContent=Math.round(lessons/52);
+  $('frMgr').textContent=usd(D.manager)+' + '+usd(D.overhead); $('frC2').innerHTML=num(r.cases[1].profit);
+  $('frShare').textContent='about '+Math.round(lessons/52)+' paid lessons a week, every week'; }
+$('frCopy').addEventListener('click',function(){ var t=Array.prototype.map.call(document.querySelectorAll('#v-franchise ul.plain li'),function(li,i){ return (i+1)+'. '+li.textContent; }).join('\n');
+  try{ navigator.clipboard.writeText(t).then(function(){ say('frMsg','Copied.'); },function(){ say('frMsg','Copy was blocked; select the text instead.'); }); }catch(e){ say('frMsg','Copy was blocked; select the text instead.'); } });
+
+
+/* ---------------- overview ---------------- */
+function kbA(q){ for(var i=0;i<KB.length;i++) if(KB[i].q===q) return KB[i]; return {a:'',ref:''}; }
+function overview(){
+  $('caseSel').innerHTML=R.cases.map(function(c,i){ return '<option value="'+i+'"'+(i===ci?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('');
+  var r=kbA('What is the recommendation and why?'); $('ovRec').textContent=r.a; $('ovReal').textContent=kbA('What is the real question for this business?').a; $('ovRef').textContent=r.ref;
+  $('ovCards').innerHTML=$('cards').innerHTML;
+  $('ovTable').innerHTML='<thead><tr><th>Case</th><th>Five-year profit</th><th>A. Rollover</th><th>B. Savings</th><th>B ahead by</th><th>Venture itself, B</th></tr></thead><tbody>'+
+    R.cases.map(function(c){ return '<tr><td>'+esc(c.name)+(c.closed?' <span class="pill bad">closes year '+c.years+'</span>':'')+'</td>'+td(c.profit)+td(c.A.total)+td(c.B.total)+td(c.lead)+td(window.STEPS(I,R,c)[15].b)+'</tr>'; }).join('')+'</tbody>';
+  $('ovOpen').textContent=kbA('What is still unknown?').a; ovStatus(); }
+function ovStatus(){ var n=STEPS_LIST.filter(function(s){ return done[s[0]]; }).length;
+  $('ovStatus').innerHTML='<a class="pill '+(n===STEPS_LIST.length?'good':'warn')+'" href="#plan">Checklist: '+n+' of '+STEPS_LIST.length+' done</a><span class="pill '+(park.length?'warn':'info')+'">Deferred questions: '+park.length+'</span><span class="pill bad">Franchisor answers: 3 outstanding</span>'; }
+$('caseSel').addEventListener('change',function(){ ci=+this.value; calc(); });
+
+/* ---------------- collapsible panels ---------------- */
+var THEME={'Recommendation':'Fund from savings; leave the retirement accounts alone.','The numbers that carry it':'Four figures, each linked to its row in Numbers.','The three cases':'Struggles, steady, strong: A against B.','Still open':'What we do not know yet and who has to answer.',
+ 'Origins and timeline':'A 2011 tutoring business that began franchising in 2025.','Owners and people':'Who stands behind the franchisor.','Revenue: what existing outlets sell in a year':'Company outlets against what Louisville needs.','Cost and profit: where a sales dollar goes':'47 cents left before a manager; the manager decides the rest.','What it costs to get in':'Signed documents against the public website.','Franchisee successes and failures':'Too new to have either.','Louisville: geography and market':'About 795,000 people; the territory is not yet drawn.','Competition in Louisville':'Schools from kindergarten up are partly served; ages 3 to 5 are open.','Kentucky context':'Taxes in the model, and where disputes are heard.','Recent news':'Partnerships and distribution since 2025.','Questions this raises for the franchisor':'Five things to ask before forming the company.',
+ 'After-tax position after five years':'B beats A in every case.','1. Inputs':'What they told us, the documents, our assumptions.','2. What one territory earns':'Sales less costs, year by year.','3. Funding trail: A against B':'Sixteen steps, each with its arithmetic.','4. Position and the numbers that decide it':'The five figures to say out loud.',
+ 'Checklist':'Eleven steps; gates first.','Deferred for research':'Questions parked for after the meeting.','Client package':'Reports 1 to 4.','Conditional and previous':'Only if the rollover is pursued, or an earlier version.','Source documents from the clients':'Disclosure document, agreement, addendum.','Also available':'Exports and outside links.'};
+var CLOSED_DEFAULT=['1. Inputs','Owners and people','Kentucky context','Recent news','Also available','Conditional and previous','Source documents from the clients','Origins and timeline'];
+function headText(h){ return (h.childNodes[0]&&h.childNodes[0].nodeType===3?h.childNodes[0].textContent:h.textContent).trim(); }
+function panels(){ document.querySelectorAll('.view .panel, .drawer .panel').forEach(function(p){ var h=p.querySelector('h3'); if(!h||p.classList.contains('cp')) return;
+  var name=headText(h), first=p.firstElementChild, head=document.createElement('div'); head.className='phead';
+  head.innerHTML='<button type="button" class="chev" aria-label="Expand or collapse"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="pt"></div>';
+  p.insertBefore(head,first); var pt=head.querySelector('.pt');
+  if(first.classList&&first.classList.contains('ghead')){ var left=first.firstElementChild; pt.appendChild(h); if(!left.children.length&&!left.textContent.trim()) left.remove(); }
+  else pt.appendChild(h);
+  if(THEME[name]){ var t=document.createElement('div'); t.className='th'; t.textContent=THEME[name]; pt.appendChild(t); }
+  p.classList.add('cp'); p.dataset.name=name; if(CLOSED_DEFAULT.indexOf(name)>=0) p.classList.add('closed');
+  head.addEventListener('click',function(e){ if(e.target.closest('a,input,select,textarea')||(e.target.closest('button')&&!e.target.closest('.chev'))) return; p.classList.toggle('closed'); }); });
+  document.querySelectorAll('section.view').forEach(function(v){ if(v.querySelector('.vtools')||!v.querySelector('.panel.cp')) return; var st=v.querySelector('.stack'); var b=document.createElement('div'); b.className='vtools';
+    b.innerHTML='<button type="button" data-all="open">Expand all</button><button type="button" data-all="close">Collapse all</button>'; st.parentNode.insertBefore(b,st);
+    b.addEventListener('click',function(e){ var k=e.target.dataset.all; if(!k) return; v.querySelectorAll('.panel.cp').forEach(function(p){ p.classList.toggle('closed',k==='close'); }); }); }); }
+function panelByName(name){ var all=document.querySelectorAll('.panel.cp'); for(var i=0;i<all.length;i++) if(all[i].dataset.name===name) return all[i]; return null; }
+
+/* ---------------- ask drawer ---------------- */
+function askOpen(o){ $('askDrawer').hidden=!o; $('askFab').setAttribute('aria-expanded',o?'true':'false'); $('askFab').style.display=o?'none':''; if(o) setTimeout(function(){ try{ $('q').focus(); }catch(e){} },50); }
+$('askFab').addEventListener('click',function(){ askOpen(true); }); $('askClose').addEventListener('click',function(){ askOpen(false); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('askDrawer').hidden) askOpen(false); });
+
+/* ---------------- theme ---------------- */
+var themeMode='auto'; try{ themeMode=localStorage.getItem('desk4-theme')||'auto'; }catch(e){}
+function themeApply(){ var d=themeMode==='dark'||(themeMode==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches); document.documentElement.classList.toggle('dark',d);
+  $('themeBtn').textContent='Theme: '+themeMode.charAt(0).toUpperCase()+themeMode.slice(1); }
+$('themeBtn').addEventListener('click',function(){ themeMode=themeMode==='auto'?'light':themeMode==='light'?'dark':'auto'; try{ localStorage.setItem('desk4-theme',themeMode); }catch(e){} themeApply(); });
+if(window.matchMedia){ try{ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',themeApply); }catch(e){} }
+
+/* ---------------- guided walkthrough ---------------- */
+var WT=[['overview','Recommendation','Start with the answer','Their own research was right: fund from savings.'],
+ ['overview','The numbers that carry it','Four numbers','Lead, break-even, fees, cash beyond the fee.'],
+ ['franchise','Revenue: what existing outlets sell in a year','What outlets sell','Company outlets in big cities against the Louisville break-even.'],
+ ['franchise','Cost and profit: where a sales dollar goes','Where the dollar goes','The franchisor\'s figures leave out the manager.'],
+ ['numbers','2. What one territory earns','One territory, year by year','Slow down here: the manager\'s pay decides the outcome.'],
+ ['numbers','After-tax position after five years','A against B in one picture','Savings wins in all three cases.'],
+ ['numbers','3. Funding trail: A against B','The sixteen steps','Open any step for its arithmetic, reason and reference.'],
+ ['numbers','4. Position and the numbers that decide it','What to say out loud','Five figures.'],
+ ['overview','The three cases','Case 1 and the loss limit','Ask them to name the number at which they stop.'],
+ ['franchise','Questions this raises for the franchisor','Questions for the franchisor','Written answers before the company is formed.'],
+ ['plan','Checklist','Owners and dates','Steps 2, 3 and 4 are the gates.']];
+var wtI=-1;
+function wtShow(){ var st=WT[wtI]; document.body.classList.add('wt'); if(location.hash!=='#'+st[0]){ location.hash=st[0]; }
+  setTimeout(function(){ var v=$('v-'+st[0]); v.querySelectorAll('.panel.cp').forEach(function(p){ p.classList.add('closed'); p.classList.remove('spot'); });
+    document.querySelectorAll('.panel.spot').forEach(function(p){ p.classList.remove('spot'); });
+    var p=panelByName(st[1]); if(p){ p.classList.remove('closed'); p.classList.add('spot'); window.scrollTo(0, p.getBoundingClientRect().top+window.pageYOffset-58); } },80);
+  $('wtN').textContent='Step '+(wtI+1)+' of '+WT.length; $('wtT').textContent=st[2]; $('wtS').textContent=st[3]; $('wtBack').disabled=wtI===0; $('wtNext').textContent=wtI===WT.length-1?'Finish':'Next'; }
+function wtEnd(){ wtI=-1; document.body.classList.remove('wt'); document.querySelectorAll('.panel.spot').forEach(function(p){ p.classList.remove('spot'); }); }
+$('wtBtn').addEventListener('click',function(){ wtI=0; wtShow(); });
+$('wtNext').addEventListener('click',function(){ if(wtI>=WT.length-1){ wtEnd(); return; } wtI++; wtShow(); });
+$('wtBack').addEventListener('click',function(){ if(wtI>0){ wtI--; wtShow(); } });
+$('wtEnd').addEventListener('click',wtEnd);
+
+/* ---------------- routing and start ---------------- */
+var VIEWS=['overview','franchise','numbers','plan','brief','documents'];
+function route(){ var h=(location.hash||'').replace('#',''); if(VIEWS.indexOf(h)<0) h='overview';
+  VIEWS.forEach(function(v){ $('v-'+v).classList.toggle('on',v===h); });
+  document.querySelectorAll('nav.tabs a').forEach(function(a){ if(a.getAttribute('href')==='#'+h) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); }
+var lastView='';
+window.addEventListener('hashchange',function(){ var h=location.hash; route(); if(h!==lastView) window.scrollTo(0,0); lastView=h; });
+inputsRender(); calc(); franchise(); topics(); brief(); steps(); docs(); window.__ov=1; parkRender(); panels(); themeApply(); route(); lastView=location.hash;
+bubble('a','Ready. Tap a question or type one. I answer from the reports, the franchise documents in the brief and the calculator, including the arithmetic behind each step, and I will say so when something needs research.');
+if(window.claude&&window.claude.use){
+  window.claude.use('sample').then(function(s){ sample=s||null; say('aiStatus', sample?'Assistant ready. The first question may ask for your permission.':'Assistant not available here. Answers come from searching the brief.'); },function(){ say('aiStatus','Assistant not available here. Answers come from searching the brief.'); });
+  window.claude.use('downloads').then(function(d){ downloads=d||null; },function(){});
+} else say('aiStatus','Assistant not available here. Answers come from searching the brief.');
+})();
+</script>
+</body>
+</html>
